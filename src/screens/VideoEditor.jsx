@@ -91,10 +91,11 @@ export default function VideoEditor({ file }) {
 
   const long = clip && (engine.tooLong('head', head) ? 'العنوان' : engine.tooLong('sub', sub) ? 'السطر الثاني' : null);
 
+  const plain = !head.trim() && !sub.trim();       // both lines are optional: the video is then made without them
+
   const make = async () => {
     document.activeElement?.blur?.();
     player.stop();
-    if (!head.trim()) { setTab('text'); return say('اكتب العنوان أولاً.'); }
     if (long) return say(`${long} أطول من عرض الفيديو. اختصره قليلاً.`);
     setJob({ p: 0, stage: 'audio', left: null });
     nav.hold(() => setAsking(true));
@@ -130,7 +131,7 @@ export default function VideoEditor({ file }) {
         {framed ? <button type="button" className="pill reset" onClick={() => move(START)}><Icon n="fit" size={15} />ضبط تلقائي</button> : null}
         {tab === 'cut' || tab === 'sound'
           ? <button type="button" className="pill anim" onClick={listen}><Icon n={showing ? 'stop' : 'play'} size={16} />{showing ? 'إيقاف' : 'تشغيل بالصوت'}</button>
-          : <button type="button" className="pill anim" onClick={engine.playAnim}><Icon n={playing ? 'stop' : 'play'} size={16} />{playing ? 'إيقاف المعاينة' : 'معاينة حركة النص'}</button>}
+          : <button type="button" className="pill anim" onClick={engine.playAnim}><Icon n={playing ? 'stop' : 'play'} size={16} />{playing ? 'إيقاف المعاينة' : plain ? 'معاينة الحركة' : 'معاينة حركة النص'}</button>}
       </>}
       {job && <span className="thin"><i style={{ width: job.p * 100 + '%' }} /></span>}
     </Frame>
@@ -138,7 +139,7 @@ export default function VideoEditor({ file }) {
 
   if (job) {
     const s = { audio: 0, video: 1, finish: 2 }[job.stage];
-    const steps = ['تجهيز الصوت', 'تركيب النص والشعار والخاتمة', 'إنهاء الملف'];
+    const steps = ['تجهيز الصوت', plain ? 'تركيب الشعار والخاتمة' : 'تركيب النص والشعار والخاتمة', 'إنهاء الملف'];
     return (
       <main className="screen making">
         <h1>جاري صناعة الفيديو</h1>
@@ -164,8 +165,8 @@ export default function VideoEditor({ file }) {
   );
   const panel = {
     text: () => <>
-      <Field label="العنوان — المربع الأحمر" swatch="#D31717" value={head} onChange={setHead} hint="أجــواء شــتــويــة" enterKeyHint="next" />
-      <Field label="السطر الثاني — المربع الأزرق" swatch="#006CFF" value={sub} onChange={setSub} hint="اتركه فارغاً إذا يكفيك العنوان" enterKeyHint="done" />
+      <Field label="العنوان — المربع الأحمر (اختياري)" swatch="#D31717" value={head} onChange={setHead} hint="أجــواء شــتــويــة" enterKeyHint="next" />
+      <Field label="السطر الثاني — المربع الأزرق (اختياري)" swatch="#006CFF" value={sub} onChange={setSub} hint="اتركه فارغاً إذا يكفيك العنوان" enterKeyHint="done" />
     </>,
     cut: () => <>
       <div className="edges" dir="ltr">{edge('a', 'البداية')}{edge('b', 'النهاية')}</div>
@@ -194,7 +195,7 @@ export default function VideoEditor({ file }) {
       {long ? <p className="amber mid">{long} أطول من عرض الفيديو. اختصره قليلاً.</p> : <p className="soft mid tip">اسحب الفيديو لتحريكه، وكبّره بإصبعين</p>}
       <Tabs items={TABS} value={tab} onChange={go} label="أدوات التعديل" />
       <div className={`panel ${tab}`}>{panel()}</div>
-      <Button icon="make" onClick={make} disabled={!clip || (extra && !extra.duration)}>رندر الفيديو</Button>
+      <Button icon="make" onClick={make} disabled={!clip || (extra && !extra.duration)}>{plain ? 'رندر بدون نص' : 'رندر الفيديو'}</Button>
     </main>
   );
 }
