@@ -28,11 +28,15 @@ export default function Home() {
         </aside>
       )}
       <h1>اختر القالب</h1>
-      <p className="soft">فيديو، أو منشور صورة لأي نوع من الأخبار</p>
+      <p className="soft">فيديو، أو مجموعة صور، أو منشور صورة</p>
       <button type="button" className="vcard" onClick={video}>
         <img src={`${BASE}img/template_preview.jpg`} alt="" />
         <span><b>فيديو</b><small>العنوان المتحرك والشعار والخاتمة</small></span>
         <i><Icon n="play" size={24} /></i>
+      </button>
+      <button type="button" className="bcard" onClick={() => nav.push({ name: 'batch' })}>
+        <i style={{ '--r': 1 }} /><i className="wide" style={{ '--r': 16 / 9 }} />
+        <span><b>مجموعة صور</b><small>القالب فوق كل الصور دفعة واحدة</small></span>
       </button>
       <h2>منشور صورة</h2>
       <div className="grid">

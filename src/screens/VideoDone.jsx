@@ -5,7 +5,7 @@ import SaveButtons from './SaveButtons.jsx';
 
 const mmss = s => ar(`${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`);
 
-export default function VideoDone({ file, duration, noSound }) {
+export default function VideoDone({ file, duration, noSound, lostSound, width, height, took }) {
   const { nav } = useUi();
   const v = useRef();
   const [url, setUrl] = useState();
@@ -15,8 +15,9 @@ export default function VideoDone({ file, duration, noSound }) {
   const toggle = () => { const e = v.current; e.paused ? e.play().catch(() => {}) : e.pause(); };
   return (
     <main className="screen done">
-      <div className="ready"><i><Icon n="check" size={24} w={2.6} /></i><div><h1>الفيديو جاهز</h1><p className="soft">{ar(duration.toFixed(1))} ث · {ar(Math.max(1, Math.round(file.size / 1048576)))} ميغابايت · ١٠٨٠×١٦٠٠</p></div></div>
+      <div className="ready"><i><Icon n="check" size={24} w={2.6} /></i><div><h1>الفيديو جاهز</h1><p className="soft">{ar(duration.toFixed(1))} ث · {ar(Math.max(1, Math.round(file.size / 1048576)))} ميغابايت · {ar(width)}×{ar(height)}</p><p className="soft">استغرق التجهيز {ar(Math.round(took))} ثانية</p></div></div>
       {noSound && <p className="amber">جهازك لم يدعم ترميز الصوت، فخرج الفيديو بدون صوت.</p>}
+      {lostSound && <p className="amber">تعذّرت قراءة أحد الأصوات، فخرج الفيديو بدونه.</p>}
       <Frame w={1080} h={1600}>
         {url && <video ref={v} src={url + '#t=0.001'} playsInline preload="auto" onClick={toggle} onPlay={() => setOn(true)} onPause={() => setOn(false)} onEnded={() => setOn(false)} onTimeUpdate={e => setT(e.target.currentTime)} />}
         {!on && <button type="button" className="playbig" onClick={toggle} aria-label="تشغيل"><Icon n="play" size={30} /></button>}

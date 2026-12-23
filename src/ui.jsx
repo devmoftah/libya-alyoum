@@ -17,6 +17,13 @@ const P = {
   make: <><path d="M12 3l1.8 4.6L18 9.5l-4.2 1.9L12 16l-1.8-4.6L6 9.5l4.2-1.9z" /><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></>,
   fit: <path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15" />,
   x: <path d="M6 6l12 12M18 6L6 18" />,
+  text: <path d="M5 7V5h14v2M12 5v14M9.5 19h5" />,
+  cut: <><circle cx="6" cy="6.5" r="2.5" /><circle cx="6" cy="17.5" r="2.5" /><path d="M8.2 8L20 17M8.2 16L20 7" /></>,
+  music: <><circle cx="7" cy="17.5" r="2.8" /><circle cx="17" cy="15.5" r="2.8" /><path d="M9.8 17.5V6l10-2v11.5" /></>,
+  speed: <><path d="M4.5 17.5a8.5 8.5 0 1 1 15 0" /><path d="M12 14l4-4.5" /></>,
+  film: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M10 9.5v5l4.5-2.5z" fill="currentColor" /></>,
+  minus: <path d="M5 12h14" />,
+  trash: <path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7" />,
 };
 export const Icon = ({ n, size = 20, w = 2 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[n]}</svg>
@@ -86,14 +93,52 @@ export function Confirm({ title, text, yes, no, onYes, onNo }) {
 }
 
 /** Opens the phone's own picker (library, camera or files). */
-export function usePicker(accept, onFile) {
+export function usePicker(accept, onFile, multiple = false) {
   const cb = useRef(onFile); cb.current = onFile;
   const [input] = useState(() => {
-    const i = Object.assign(document.createElement('input'), { type: 'file', accept });
+    const i = Object.assign(document.createElement('input'), { type: 'file', accept, multiple });
     i.style.display = 'none';
-    i.onchange = () => { const f = i.files[0]; i.value = ''; if (f) cb.current(f); };
+    i.onchange = () => { const fs = [...i.files]; i.value = ''; if (fs.length) cb.current(multiple ? fs : fs[0]); };
     return i;
   });
   useEffect(() => { document.body.append(input); return () => input.remove(); }, [input]);
   return () => input.click();
+}
+
+/** A row of choices, one of them on. */
+export const Tabs = ({ items, value, onChange, label }) => (
+  <div className="tabs" role="group" aria-label={label}>
+    {items.map(([id, text, icon]) => <button type="button" key={String(id)} aria-pressed={id === value} onClick={() => onChange(id)}>{icon && <Icon n={icon} size={16} />}{text}</button>)}
+  </div>
+);
+
+export const Slider = ({ label, value, max = 1, step = .01, text, onChange, disabled }) => (
+  <label className="slider">
+    <span>{label}</span>
+    <input type="range" min="0" max={max} step={step} value={value} disabled={disabled} style={{ '--p': value / max * 100 + '%' }} onChange={e => onChange(+e.target.value)} />
+    <b>{text}</b>
+  </label>
+);
+
+/** The part of the clip that is kept: two handles on one line, time running left to right. */
+export function RangeBar({ max, a, b, min, onChange }) {
+  const ref = useRef(), held = useRef(null);
+  const at = e => { const r = ref.current.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * max; };
+  const set = (which, t) => which === 'a' ? onChange(Math.max(0, Math.min(t, b - min)), b, 'a') : onChange(a, Math.min(max, Math.max(t, a + min)), 'b');
+  const down = e => {
+    const t = at(e);
+    held.current = Math.abs(t - a) < Math.abs(t - b) || (a === b && t < a) ? 'a' : 'b';
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+    set(held.current, t);
+  };
+  const key = which => e => {
+    const d = { ArrowRight: .1, ArrowUp: .1, ArrowLeft: -.1, ArrowDown: -.1 }[e.key];
+    if (d) { e.preventDefault(); set(which, (which === 'a' ? a : b) + d); }
+  };
+  const handle = (which, v, label) => <i role="slider" tabIndex={0} aria-label={label} aria-valuemin={0} aria-valuemax={+max.toFixed(1)} aria-valuenow={+v.toFixed(1)} style={{ left: v / max * 100 + '%' }} onKeyDown={key(which)} />;
+  return (
+    <div className="range" dir="ltr" onPointerDown={down} onPointerMove={e => held.current && set(held.current, at(e))} onPointerUp={() => { held.current = null; }} onPointerCancel={() => { held.current = null; }}>
+      <div ref={ref}><span style={{ left: a / max * 100 + '%', right: 100 - b / max * 100 + '%' }} />{handle('a', a, 'بداية المقطع')}{handle('b', b, 'نهاية المقطع')}</div>
+    </div>
+  );
 }

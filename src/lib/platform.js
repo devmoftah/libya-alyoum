@@ -10,10 +10,10 @@ export function fileName(kind, ext) {
   return `LibyaAlyoum-${kind}${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${ext}`;
 }
 
-export const canShare = file => { try { return !!navigator.canShare?.({ files: [file] }); } catch { return false; } };
+export const canShare = files => { try { return !!navigator.canShare?.({ files }); } catch { return false; } };
 /** The phone's share sheet. On iPhone it holds «حفظ الفيديو» / «حفظ الصورة», which put the file in Photos. */
-export async function share(file) {
-  try { await navigator.share({ files: [file] }); return 'done'; }
+export async function share(files) {
+  try { await navigator.share({ files }); return 'done'; }
   catch (e) { return e?.name === 'AbortError' ? 'closed' : 'failed'; }
 }
 export function download(file) {
@@ -22,6 +22,9 @@ export function download(file) {
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
+
+/** Minutes, seconds and tenths, e.g. ٠:٠٧٫٥ */
+export const clock = s => ar(`${Math.floor(s / 60)}:${(Math.floor(s * 10 + 1e-6) / 10 % 60).toFixed(1).padStart(4, '0')}`);
 
 /** Keeps the screen on while a video is being made. */
 export function keepAwake() {

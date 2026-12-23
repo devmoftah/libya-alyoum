@@ -10,20 +10,22 @@ export const ensureAac = () => once ||= (async () => {
   registerAacEncoder();
 })().catch(err => { once = null; console.error(err); });
 
-/** Copies the clip's AAC sound into a plain .aac file and lets the page's audio decoder read it. */
-export async function decodeWithoutWebCodecs(track, ctx) {
+/** Copies the sound between from…to into a small file of its own and lets the page's audio decoder read it.
+ *  Returns {buffer, at}: `at` is where the buffer begins, counted from `from`. */
+export async function decodeWithoutWebCodecs(track, ctx, from, to) {
+  const codec = await track.getCodec();
+  const format = codec === 'mp3' ? new MB.Mp3OutputFormat() : codec === 'flac' ? new MB.FlacOutputFormat() : new MB.AdtsOutputFormat();
   const target = new MB.BufferTarget();
-  const out = new MB.Output({ format: new MB.AdtsOutputFormat(), target });
-  const src = new MB.EncodedAudioPacketSource('aac');
+  const out = new MB.Output({ format, target });
+  const src = new MB.EncodedAudioPacketSource(codec);
   out.addAudioTrack(src);
   await out.start();
   const decoderConfig = await track.getDecoderConfig();
-  let first = null;
-  for await (const p of new MB.EncodedPacketSink(track).packets()) {
-    first ??= p.timestamp;
-    await src.add(p.clone({ timestamp: p.timestamp - first }), { decoderConfig });
-  }
+  const sink = new MB.EncodedPacketSink(track);
+  let p = (await sink.getPacket(from)) ?? (await sink.getFirstPacket());
+  const first = p?.timestamp ?? from;
+  for (; p && p.timestamp < to; p = await sink.getNextPacket(p)) await src.add(p.clone({ timestamp: Math.max(0, p.timestamp - first) }), { decoderConfig });
   src.close();
   await out.finalize();
-  return { buffer: await ctx.decodeAudioData(target.buffer), timestamp: first ?? 0 };
+  return { buffer: await ctx.decodeAudioData(target.buffer), at: first - from };
 }

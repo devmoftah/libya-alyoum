@@ -33,13 +33,13 @@ export const loadFonts = () => fonts ||= Promise.all([['PostLight', 'somar-300']
 })).catch(e => { fonts = null; throw e; });
 
 /** Reads the picked photo upright, never larger than a sharp post needs at 4× zoom. */
-export async function loadPhoto(file) {
+export async function loadPhoto(file, most = 3000) {
   const url = URL.createObjectURL(file);
   try {
     const i = new Image();
     i.src = url;
     await i.decode();
-    const k = Math.min(1, 3000 / Math.max(i.naturalWidth, i.naturalHeight));
+    const k = Math.min(1, most / Math.max(i.naturalWidth, i.naturalHeight));
     const c = Object.assign(document.createElement('canvas'), { width: Math.round(i.naturalWidth * k), height: Math.round(i.naturalHeight * k) });
     const x = c.getContext('2d');
     x.imageSmoothingQuality = 'high';

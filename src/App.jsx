@@ -5,6 +5,9 @@ import VideoEditor from './screens/VideoEditor.jsx';
 import VideoDone from './screens/VideoDone.jsx';
 import PostEditor from './screens/PostEditor.jsx';
 import PostDone from './screens/PostDone.jsx';
+import Batch from './screens/Batch.jsx';
+import BatchPhoto from './screens/BatchPhoto.jsx';
+import BatchDone from './screens/BatchDone.jsx';
 
 // Screens form a stack that follows the browser history, so the iPhone's back swipe works.
 export default function App() {
@@ -35,7 +38,7 @@ export default function App() {
   const say = useCallback(text => setToast({ text, id: Math.random() }), []);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3800); return () => clearTimeout(t); }, [toast]);
 
-  const Screen = { home: Home, video: VideoEditor, videoDone: VideoDone, post: PostEditor, postDone: PostDone };
+  const Screen = { home: Home, video: VideoEditor, videoDone: VideoDone, post: PostEditor, postDone: PostDone, batch: Batch, batchPhoto: BatchPhoto, batchDone: BatchDone };
   return (
     <Ui.Provider value={{ nav, say }}>
       {stack.map((s, i) => {
