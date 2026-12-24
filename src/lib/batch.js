@@ -7,7 +7,7 @@ import { loadPhoto } from './post.js';
 const BASE = import.meta.env.BASE_URL;
 export const frames = [
   { id: 'square', name: 'مربع', w: 2000, h: 2000 },
-  { id: 'wide', name: 'مستطيل', w: 1920, h: 1080 },
+  { id: 'wide', name: 'مستطيل', w: 1619, h: 1080 },
 ];
 export const START = { z: 1, x: 0, y: 0 };
 export const frameUrl = f => `${BASE}frames/${f.id}.png`;
@@ -30,11 +30,13 @@ export function drawBatch(c, { photo, overlay, f, frame, whole }, size = f.w) {
   c.setTransform(size / f.w, 0, 0, size / f.w, 0, 0);
   c.fillStyle = '#000'; c.fillRect(0, 0, f.w, f.h);
   c.imageSmoothingQuality = 'high';
-  if (whole) {
-    const s = Math.min(f.w / photo.width, f.h / photo.height), w = photo.width * s, h = photo.height * s;
-    if (w < f.w - 1 || h < f.h - 1) drawBackdrop(c, photo, f.w, f.h);
+  const s = Math.min(f.w / photo.width, f.h / photo.height), w = photo.width * s, h = photo.height * s;
+  if (whole && (w < f.w - 1 || h < f.h - 1)) {
+    drawBackdrop(c, photo, f.w, f.h);
     c.drawImage(photo, (f.w - w) / 2, (f.h - h) / 2, w, h);
-  } else c.drawImage(photo, ...cover(photo, f, clampFrame(frame, photo.width, photo.height, f.w, f.h)));
+  } else {                                             // a whole photo of the frame's own shape fills it: no dark hairline
+    c.drawImage(photo, ...cover(photo, f, whole ? START : clampFrame(frame, photo.width, photo.height, f.w, f.h)));
+  }
   if (overlay) c.drawImage(overlay, 0, 0, f.w, f.h);
   c.restore();
 }

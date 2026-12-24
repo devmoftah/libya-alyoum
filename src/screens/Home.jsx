@@ -35,7 +35,7 @@ export default function Home() {
         <i><Icon n="play" size={24} /></i>
       </button>
       <button type="button" className="bcard" onClick={() => nav.push({ name: 'batch' })}>
-        <i style={{ '--r': 1 }} /><i className="wide" style={{ '--r': 16 / 9 }} />
+        <i style={{ '--r': 1 }} /><i className="wide" style={{ '--r': 3 / 2 }} />
         <span><b>مجموعة صور</b><small>القالب فوق كل الصور دفعة واحدة</small></span>
       </button>
       <h2>منشور صورة</h2>
