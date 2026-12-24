@@ -52,7 +52,7 @@ async function loadAssets(){
   const fl = Object.values(FONTS).map(async f => { const ff = new FontFace(f.family, `url(${BASE}fonts/${f.file})`); await ff.load(); document.fonts.add(ff); });
   const [sprite, social, poster, outro, sfx] = await Promise.all([
     img(BASE + 'video/logo_sprite.png'), img(BASE + 'video/social.png'), img(BASE + 'video/poster.jpg'),
-    fetch(BASE + 'video/outro.mp4').then(r => r.blob()), fetch(BASE + 'video/logo_sfx.mp3').then(r => r.arrayBuffer()), ...fl]);
+    fetch(BASE + 'video/outro-1920.mp4').then(r => r.blob()), fetch(BASE + 'video/logo_sfx.mp3').then(r => r.arrayBuffer()), ...fl]);
   Object.assign(assets, {sprite, social, poster, outro, sfx});
 }
 
@@ -135,13 +135,11 @@ function drawVideo(ctx, src, frame, k = 1){
   ctx.imageSmoothingQuality = s > 1 ? 'high' : s >= .3 ? 'low' : 'medium';
   if (sample) src.draw(ctx, x, y, w, h); else ctx.drawImage(src, x, y, w, h);
 }
-// The outro is 1080×1600. Its logo keeps its size and shape; only the plain blue above and below it is stretched to fill the picture.
-const OUTRO_PARTS = [[0, 338, 0, 498], [338, 930, 498, 930], [1268, 332, 1428, 492]];   // from y, height → to y, height
+// outro-1920.mp4 is made at the full 1080×1920 and must be drawn whole: Safari ignores the source rectangle of a decoded
+// video frame, so drawing it in slices puts a complete outro into every slice (three outros on top of each other).
 function drawOutro(ctx, src){
   ctx.imageSmoothingQuality = 'medium';
-  for (const [y, h, Y, Hh] of OUTRO_PARTS){
-    if (src instanceof MB.VideoSample) src.draw(ctx, 0, y, 1080, h, 0, Y, W, Hh); else ctx.drawImage(src, 0, y, 1080, h, 0, Y, W, Hh);
-  }
+  if (src instanceof MB.VideoSample) src.draw(ctx, 0, 0, W, H); else ctx.drawImage(src, 0, 0, W, H);
 }
 // one full frame of the template at time t
 function compose(ctx, t, o){
