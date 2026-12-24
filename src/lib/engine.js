@@ -8,23 +8,24 @@ import { isIOS } from './platform.js';
 const BASE = import.meta.env.BASE_URL;
 
 // ---------- template (from the After Effects project «فيديو النهائي») ----------
-const W = 1080, H = 1600, FPS = 30;    // every position below is in this space, whatever size is exported
+const W = 1080, H = 1920, FPS = 30;    // Reels, 9:16; every position below is in this space, whatever size is exported
+const TOP = 160;                       // the design was made at 1080×1600: it sits in the middle, clear of the Reels buttons
 export const QUALITY = {
-  high:{w:1080, h:1600, br:14e6},       // 14 Mbps keeps the small logo and text edges clean
-  fast:{w:756,  h:1120, br:7.5e6}       // same shape, half the pixels
+  high:{w:1080, h:1920, br:16e6},       // 16 Mbps keeps the small logo and text edges clean
+  fast:{w:720,  h:1280, br:7.5e6}       // same shape, less than half the pixels
 };
 const OUTRO_LEAD = 0.9667;      // outro starts this many seconds before the clip ends
 const OUTRO_LEN = 5.0333;       // intro-socialmedia length
 const OUTRO_FADE = 0.5;         // opacity 0 -> 100 %
-const LOGO = {frames:105, fps:24, cols:8, w:216, h:54, x:759, y:203, period:13.933};   // whole pixels: no resampling blur
-const SOCIAL = {x:361, y:1396, w:393, h:32};
+const LOGO = {frames:105, fps:24, cols:8, w:216, h:54, x:759, y:TOP + 203, period:13.933};   // whole pixels: no resampling blur
+const SOCIAL = {x:361, y:TOP + 1396, w:393, h:32};
 const FONTS = {
   head:{family:'LTHead', file:'somar-500.woff2'},   // Somar Medium in the AE file
   sub: {family:'LTSub',  file:'somar-700.woff2'}    // Somar Bold in the AE file
 };
 const LT = {
-  head:{F:72, cx:530, cy:1164, k:1.5, S:0.359, c3:'#d31717', c4:'#890b0b', font:'head'},
-  sub: {F:58, cx:531, cy:1295, k:1.72, S:0.269, c3:'#050a78', c4:'#006cff', font:'sub'}
+  head:{F:72, cx:530, cy:TOP + 1164, k:1.5, S:0.359, c3:'#d31717', c4:'#890b0b', font:'head'},
+  sub: {F:58, cx:531, cy:TOP + 1295, k:1.72, S:0.269, c3:'#050a78', c4:'#006cff', font:'sub'}
 };
 
 
@@ -116,7 +117,7 @@ function drawLogo(ctx, t){
     ctx.drawImage(assets.sprite, (i % LOGO.cols) * LOGO.w, Math.floor(i / LOGO.cols) * LOGO.h, LOGO.w, LOGO.h, LOGO.x, LOGO.y, LOGO.w, LOGO.h);
   }
 }
-// the clip always fills the 1080×1600 frame; the user may zoom (z ≥ 1) and move it (x, y in output pixels)
+// the clip always fills the 1080×1920 frame; the user may zoom (z ≥ 1) and move it (x, y in output pixels)
 export function coverRect(sw, sh, f){
   const z = Math.max(1, f ? f.z : 1);
   const s = Math.max(W / sw, H / sh) * z, w = sw * s, h = sh * s;
@@ -134,6 +135,14 @@ function drawVideo(ctx, src, frame, k = 1){
   ctx.imageSmoothingQuality = s > 1 ? 'high' : s >= .3 ? 'low' : 'medium';
   if (sample) src.draw(ctx, x, y, w, h); else ctx.drawImage(src, x, y, w, h);
 }
+// The outro is 1080×1600. Its logo keeps its size and shape; only the plain blue above and below it is stretched to fill the picture.
+const OUTRO_PARTS = [[0, 338, 0, 498], [338, 930, 498, 930], [1268, 332, 1428, 492]];   // from y, height → to y, height
+function drawOutro(ctx, src){
+  ctx.imageSmoothingQuality = 'medium';
+  for (const [y, h, Y, Hh] of OUTRO_PARTS){
+    if (src instanceof MB.VideoSample) src.draw(ctx, 0, y, 1080, h, 0, Y, W, Hh); else ctx.drawImage(src, 0, y, 1080, h, 0, Y, W, Hh);
+  }
+}
 // one full frame of the template at time t
 function compose(ctx, t, o){
   const oa = o.outro && t >= o.outroAt ? Math.min(1, (t - o.outroAt) / OUTRO_FADE) : 0;
@@ -146,8 +155,7 @@ function compose(ctx, t, o){
   }
   if (oa > 0){
     ctx.globalAlpha = oa;
-    ctx.imageSmoothingQuality = 'medium';
-    if (o.outro instanceof MB.VideoSample) o.outro.draw(ctx, 0, 0, W, H); else ctx.drawImage(o.outro, 0, 0, W, H);
+    drawOutro(ctx, o.outro);
     ctx.globalAlpha = 1;
   }
 }

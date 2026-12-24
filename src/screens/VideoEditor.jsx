@@ -183,7 +183,7 @@ export default function VideoEditor({ file }) {
       <Slider label="صوت الخاتمة" value={mix.outro} text={pc(mix.outro)} onChange={v => level('outro', v)} />
       {extra?.duration ? <label className="switch"><span>يستمر الصوت المضاف مع الخاتمة</span><input type="checkbox" role="switch" checked={mix.through} onChange={e => setMix(m => ({ ...m, through: e.target.checked }))} /></label> : null}
     </>,
-    quality: () => [['high', 'جودة عالية', '١٠٨٠×١٦٠٠ — للنشر الرسمي'], ['fast', 'رندر سريع', '٧٥٦×١١٢٠ — وقت أقل وملف أصغر']].map(([id, name, note]) => (
+    quality: () => [['high', 'جودة عالية', 'مقاس ريلز ١٠٨٠×١٩٢٠'], ['fast', 'رندر سريع', '٧٢٠×١٢٨٠ — وقت أقل وملف أصغر']].map(([id, name, note]) => (
       <button type="button" key={id} className="option" aria-pressed={quality === id} onClick={() => { lastQuality = id; setQuality(id); }}><i /><span><b>{name}</b><small>{note}</small></span></button>
     )),
   }[tab];
