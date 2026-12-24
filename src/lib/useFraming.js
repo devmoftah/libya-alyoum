@@ -7,17 +7,17 @@ export function clampFrame(f, sw, sh, W, H) {
   return { z, x: Math.min(mx, Math.max(-mx, f.x)), y: Math.min(my, Math.max(-my, f.y)) };
 }
 
-/** Drag to move, pinch to zoom around the fingers, double-tap to reset. */
-export function useFraming(ref, { enabled, frame, W, onChange, onReset }) {
+/** Drag to move, pinch to zoom around the fingers, double-tap to reset. `box`: what positions are counted from, when `ref` itself moves. */
+export function useFraming(ref, { enabled, box, frame, W, min = 1, max = 4, onChange, onReset }) {
   const live = useRef();
-  live.current = { frame, onChange, onReset, W };
+  live.current = { frame, onChange, onReset, W, min, max };
   useEffect(() => {
     const el = ref.current;
     if (!el || !enabled) return;
     const pts = new Map();
     let start = null, tap = 0, moved = false;
     const read = () => {
-      const p = [...pts.values()], r = el.getBoundingClientRect(), k = live.current.W / r.width;
+      const p = [...pts.values()], r = (box?.current ?? el).getBoundingClientRect(), k = live.current.W / r.width;
       const cx = p.reduce((a, q) => a + q.x, 0) / p.length, cy = p.reduce((a, q) => a + q.y, 0) / p.length;
       return { x: (cx - r.left - r.width / 2) * k, y: (cy - r.top - r.height / 2) * k, d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0 };
     };
@@ -31,8 +31,8 @@ export function useFraming(ref, { enabled, frame, W, onChange, onReset }) {
     const move = e => {
       if (!pts.has(e.pointerId) || !start) return;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      const n = read(), f = start.f;
-      const z = Math.min(4, Math.max(1, f.z * (start.d && n.d ? n.d / start.d : 1))), q = z / f.z;
+      const n = read(), f = start.f, { min, max } = live.current;
+      const z = Math.min(max, Math.max(min, f.z * (start.d && n.d ? n.d / start.d : 1))), q = z / f.z;
       if (Math.hypot(n.x - start.x, n.y - start.y) > 12) moved = true;
       live.current.onChange({ z, x: n.x - (start.x - f.x) * q, y: n.y - (start.y - f.y) * q });
     };

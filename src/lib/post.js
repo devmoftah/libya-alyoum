@@ -1,13 +1,14 @@
 // Photo posts (1080×1350): the picked photo under one of the channel's transparent templates,
 // with the news written inside the card. Same measurements and rules as the Android app (lib/post.dart).
 import { drawBackdrop } from './backdrop.js';
+import { OPEN, PH, PW } from './postSize.js';
+import { drawSecond, drawSecondShadow } from './second.js';
 import { clampFrame } from './useFraming.js';
 
 const BASE = import.meta.env.BASE_URL;
-export const PW = 1080, PH = 1350;
+export { PH, PW };
 
 // Framing of the photo: zoom, and offset of its centre from the centre of the post.
-const OPEN = 608;                                     // the card and its label begin below this line
 export const FILL = { z: 1, x: 0, y: 0 };             // the photo covers the post, its edges may be cut
 export const WHOLE = { z: 1, x: 0, y: (OPEN - PH) / 2 };   // all of the photo, above the card, over a blurred copy
 export const clampPhoto = (photo, f, whole) => whole
@@ -182,7 +183,7 @@ export function layoutText(t, bold, rest, justify) {
 }
 
 /** Draws one post in output pixels. */
-export function drawPost(c, { t, template, photo, frame, whole, bold, rest, justify }) {
+export function drawPost(c, { t, template, photo, frame, whole, second, bold, rest, justify }) {
   c.save();
   c.fillStyle = '#0B0F14'; c.fillRect(0, 0, PW, PH);
   c.imageSmoothingQuality = 'high';
@@ -192,7 +193,10 @@ export function drawPost(c, { t, template, photo, frame, whole, bold, rest, just
     const s = fit * frame.z, w = photo.width * s, h = photo.height * s;
     c.drawImage(photo, (PW - w) / 2 + frame.x, (PH - h) / 2 + frame.y, w, h);
   }
+  const two = second && photo && t.photo && template;
+  if (two) drawSecondShadow(c, second);
   if (template) c.drawImage(template, 0, 0, PW, PH);
+  if (two) drawSecond(c, second, template);
   if (bold.trim() || rest.trim()) {
     const { lines, fs, pitch } = layoutText(t, bold, rest, justify);
     c.fillStyle = '#fff'; c.direction = 'rtl'; c.textAlign = 'right'; c.textBaseline = 'alphabetic';

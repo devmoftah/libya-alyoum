@@ -22,6 +22,8 @@ const P = {
   music: <><circle cx="7" cy="17.5" r="2.8" /><circle cx="17" cy="15.5" r="2.8" /><path d="M9.8 17.5V6l10-2v11.5" /></>,
   speed: <><path d="M4.5 17.5a8.5 8.5 0 1 1 15 0" /><path d="M12 14l4-4.5" /></>,
   film: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M10 9.5v5l4.5-2.5z" fill="currentColor" /></>,
+  layers: <><rect x="3" y="3" width="13" height="13" rx="2.5" /><path d="M20 8.5V18a3 3 0 0 1-3 3H8.5" /><path d="M9.5 6.8v5.4M6.8 9.5h5.4" /></>,
+  resize: <path d="M14 20h6v-6M10 4H4v6M20 20l-6.5-6.5M4 4l6.5 6.5" />,
   minus: <path d="M5 12h14" />,
   trash: <path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7" />,
 };

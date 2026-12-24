@@ -147,6 +147,18 @@ svg{flex:none;display:block}
 .playing{position:absolute;inset:0;background:#000}
 .frame .playing video{inset:auto;left:var(--x);top:var(--y);width:var(--w);height:var(--h);max-width:none;object-fit:fill}
 
+/* a second photo over the first */
+.photorow{flex:none;display:flex;gap:8px;margin-top:10px}
+.photorow .tabs{flex:1;margin:0}
+.photorow>button{flex:none;display:flex;align-items:center;gap:6px;height:44px;padding:0 12px;border-radius:13px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:600;white-space:nowrap}
+.photorow>button svg{color:var(--focus)}
+.photorow>button:disabled{opacity:.45}
+.second{position:absolute;touch-action:none;cursor:grab}
+.second.on{outline:1.5px dashed var(--focus);outline-offset:1px}
+.knob{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;background:#04173f;border:1.5px solid var(--focus);display:grid;place-items:center;box-shadow:0 2px 6px #0008}
+.knob::after{content:"";position:absolute;inset:-8px}
+.knob.grip{touch-action:none;cursor:nwse-resize;background:var(--blue)}
+
 /* many photos */
 .shapes{flex:none;display:flex;gap:10px}
 .shapes button{flex:1;display:flex;align-items:center;gap:10px;height:62px;padding:0 12px;border-radius:14px;border:1px solid var(--line);text-align:start}
@@ -214,9 +226,10 @@ svg{flex:none;display:block}
 .kb .edit{padding-top:calc(6px + var(--st));padding-bottom:8px}
 .kb .edit .top{height:36px;margin-bottom:6px}
 .kb .edit .back{height:36px}
-.kb .edit>.btn,.kb .edit .tip,.kb .edit .switch,.kb .edit .chips,.kb .edit .pill.anim,.kb .edit .tabs{display:none}
+.kb .edit>.btn,.kb .edit .tip,.kb .edit .switch,.kb .edit .chips,.kb .edit .pill.anim,.kb .edit .tabs,.kb .photorow,.kb .knob{display:none}
+.kb .second.on{outline:0}
 .kb .panel{height:auto}
-@media(max-height:700px){.post .tip{display:none}}
+@media(max-height:700px){.photorow{margin-top:6px}.post .tip{display:none}}
 .kb .field{margin-top:6px}
 .kb .lab{font-size:12px;margin-bottom:3px}
 .kb .box{min-height:46px;padding-block:4px}
