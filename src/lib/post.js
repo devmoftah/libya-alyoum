@@ -1,7 +1,18 @@
 // Photo posts (1080×1350): the picked photo under one of the channel's transparent templates,
 // with the news written inside the card. Same measurements and rules as the Android app (lib/post.dart).
+import { drawBackdrop } from './backdrop.js';
+import { clampFrame } from './useFraming.js';
+
 const BASE = import.meta.env.BASE_URL;
 export const PW = 1080, PH = 1350;
+
+// Framing of the photo: zoom, and offset of its centre from the centre of the post.
+const OPEN = 608;                                     // the card and its label begin below this line
+export const FILL = { z: 1, x: 0, y: 0 };             // the photo covers the post, its edges may be cut
+export const WHOLE = { z: 1, x: 0, y: (OPEN - PH) / 2 };   // all of the photo, above the card, over a blurred copy
+export const clampPhoto = (photo, f, whole) => whole
+  ? { z: Math.min(4, Math.max(1, f.z)), x: Math.min(PW / 2, Math.max(-PW / 2, f.x)), y: Math.min(PH / 2, Math.max(-PH / 2, f.y)) }
+  : clampFrame(f, photo.width, photo.height, PW, PH);
 
 const area = (l, t, r, b) => ({ l, t, w: r - l, h: b - t });
 const card = area(170, 728, 930, 1128);
@@ -170,13 +181,15 @@ export function layoutText(t, bold, rest, justify) {
   return res;
 }
 
-/** The photo always covers the post. */
-export function drawPost(c, { t, template, photo, frame, bold, rest, justify }) {
+/** Draws one post in output pixels. */
+export function drawPost(c, { t, template, photo, frame, whole, bold, rest, justify }) {
   c.save();
   c.fillStyle = '#0B0F14'; c.fillRect(0, 0, PW, PH);
   c.imageSmoothingQuality = 'high';
   if (photo && t.photo) {
-    const s = Math.max(PW / photo.width, PH / photo.height) * frame.z, w = photo.width * s, h = photo.height * s;
+    if (whole) drawBackdrop(c, photo, PW, PH);
+    const fit = whole ? Math.min(PW / photo.width, OPEN / photo.height) : Math.max(PW / photo.width, PH / photo.height);
+    const s = fit * frame.z, w = photo.width * s, h = photo.height * s;
     c.drawImage(photo, (PW - w) / 2 + frame.x, (PH - h) / 2 + frame.y, w, h);
   }
   if (template) c.drawImage(template, 0, 0, PW, PH);

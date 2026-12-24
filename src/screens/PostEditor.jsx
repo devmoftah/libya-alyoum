@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { PH, PW, drawPost, layoutText, loadFonts, loadPhoto, loadTemplate, renderPost, templates } from '../lib/post.js';
+import { FILL, PH, PW, WHOLE, clampPhoto, drawPost, layoutText, loadFonts, loadPhoto, loadTemplate, renderPost, templates } from '../lib/post.js';
 import { fileName } from '../lib/platform.js';
-import { clampFrame, useFraming } from '../lib/useFraming.js';
-import { Button, Field, Frame, Icon, Top, usePicker, useUi } from '../ui.jsx';
+import { useFraming } from '../lib/useFraming.js';
+import { Button, FITS, Field, Frame, Icon, Tabs, Top, usePicker, useUi } from '../ui.jsx';
 
-const START = { z: 1, x: 0, y: 0 };
+const START = [FILL, WHOLE];
 
 export default function PostEditor({ initial }) {
   const { nav, say } = useUi();
@@ -12,7 +12,9 @@ export default function PostEditor({ initial }) {
   const [imgs, setImgs] = useState({});
   const [fonts, setFonts] = useState(false);
   const [photo, setPhoto] = useState(null);
-  const [frame, setFrame] = useState(START);
+  const [whole, setWhole] = useState(false);
+  const [frames, setFrames] = useState(START);         // each way keeps its own framing
+  const frame = frames[+whole];
   const [bold, setBold] = useState('');
   const [rest, setRest] = useState('');
   const [justify, setJustify] = useState(true);
@@ -24,21 +26,22 @@ export default function PostEditor({ initial }) {
   useEffect(() => { let on = true; loadTemplate(t).then(i => on && setImgs(m => ({ ...m, [t.id]: i })), () => on && say('تعذّر تحميل القالب. أعد المحاولة.')); return () => { on = false; }; }, [t, say]);
   useEffect(() => {
     if (!fonts || !template) return;
-    const id = requestAnimationFrame(() => cv.current && drawPost(cv.current.getContext('2d'), { t, template, photo, frame, bold, rest, justify }));
+    const id = requestAnimationFrame(() => cv.current && drawPost(cv.current.getContext('2d'), { t, template, photo, frame, whole, bold, rest, justify }));
     return () => cancelAnimationFrame(id);
-  }, [fonts, template, t, photo, frame, bold, rest, justify]);
+  }, [fonts, template, t, photo, frame, whole, bold, rest, justify]);
 
   useEffect(() => { chips.current.querySelector('[aria-pressed=true]').scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }, [t]);
 
   const pick = usePicker('image/*', async f => {
     setBusy('photo');
-    try { setPhoto(await loadPhoto(f)); setFrame(START); } catch (e) { console.error(e); say('تعذّر فتح الصورة. جرّب صورة أخرى.'); }
+    try { setPhoto(await loadPhoto(f)); setFrames(START); } catch (e) { console.error(e); say('تعذّر فتح الصورة. جرّب صورة أخرى.'); }
     setBusy(false);
   });
-  const move = f => photo && setFrame(clampFrame(f, photo.width, photo.height, PW, PH));
+  const move = f => photo && setFrames(x => x.map((old, i) => i === +whole ? clampPhoto(photo, f, whole) : old));
+  const reset = () => move(START[+whole]);
   const live = t.photo && !!photo;
-  useFraming(pad, { enabled: live, frame, W: PW, onChange: move, onReset: () => setFrame(START) });
-  const framed = live && (frame.z !== 1 || frame.x || frame.y);
+  useFraming(pad, { enabled: live, frame, W: PW, onChange: move, onReset: reset });
+  const framed = live && ['z', 'x', 'y'].some(k => frame[k] !== START[+whole][k]);
 
   const text = bold.trim() || rest.trim();
   const over = fonts && text && layoutText(t, bold, rest, justify).over;
@@ -49,7 +52,7 @@ export default function PostEditor({ initial }) {
     if (over) return say('النص أطول من البطاقة. اختصره قليلاً.');
     setBusy('save');
     try {
-      const blob = await renderPost({ t, template, photo, frame, bold, rest, justify });
+      const blob = await renderPost({ t, template, photo, frame, whole, bold, rest, justify });
       nav.push({ name: 'postDone', file: new File([blob], fileName('post-', 'png'), { type: 'image/png' }) });
     } catch (e) { console.error(e); say('حدث خطأ أثناء تجهيز الصورة. حاول مرة أخرى.'); }
     setBusy(false);
@@ -66,9 +69,10 @@ export default function PostEditor({ initial }) {
         {live && <div className="pad" ref={pad} />}
         {(!template || !fonts) && <div className="veil"><span className="spin" /></div>}
         {t.photo && !photo && template && <button type="button" className="pill add" onClick={pick}><Icon n="image" />{busy === 'photo' ? 'جاري الفتح…' : 'اختر صورة الخبر'}</button>}
-        {framed ? <button type="button" className="pill reset" onClick={() => setFrame(START)}><Icon n="fit" size={15} />ضبط تلقائي</button> : null}
+        {framed ? <button type="button" className="pill reset" onClick={reset}><Icon n="fit" size={15} />ضبط تلقائي</button> : null}
       </Frame>
       {over ? <p className="amber mid">النص أطول من البطاقة. اختصره قليلاً.</p> : live && <p className="soft mid tip">اسحب الصورة لتحريكها، وكبّرها بإصبعين</p>}
+      {live && <Tabs items={FITS} value={whole} onChange={setWhole} label="وضع الصورة داخل القالب" />}
       <Field label="الكلمات البارزة — بخط عريض" value={bold} onChange={setBold} hint="مجلس النواب" bold enterKeyHint="next" />
       <Field label="بقية الخبر" value={rest} onChange={setRest} hint="يعقد جلسة لمناقشة…" multi />
       <label className="switch"><span>مدّ الأسطر تلقائياً لتملأ عرض البطاقة</span><input type="checkbox" role="switch" checked={justify} onChange={e => setJustify(e.target.checked)} /></label>

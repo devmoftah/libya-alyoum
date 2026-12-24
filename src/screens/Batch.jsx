@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { START, drawBatch, frameUrl, frames, free, loadFrame, renderBatch } from '../lib/batch.js';
 import { ar, keepAwake } from '../lib/platform.js';
 import { loadPhoto } from '../lib/post.js';
-import { Button, Icon, Tabs, Top, usePicker, useUi } from '../ui.jsx';
+import { Button, FITS, Icon, Tabs, Top, usePicker, useUi } from '../ui.jsx';
 
-export const FITS = [[false, 'ملء الإطار'], [true, 'الصورة كاملة']];
 let nextId = 1;
 
 /** Many photos, one frame: choose the shape, pick the photos, make them all. */

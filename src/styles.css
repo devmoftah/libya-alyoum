@@ -216,6 +216,7 @@ svg{flex:none;display:block}
 .kb .edit .back{height:36px}
 .kb .edit>.btn,.kb .edit .tip,.kb .edit .switch,.kb .edit .chips,.kb .edit .pill.anim,.kb .edit .tabs{display:none}
 .kb .panel{height:auto}
+@media(max-height:700px){.post .tip{display:none}}
 .kb .field{margin-top:6px}
 .kb .lab{font-size:12px;margin-bottom:3px}
 .kb .box{min-height:46px;padding-block:4px}

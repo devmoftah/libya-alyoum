@@ -1,4 +1,5 @@
 // Many photos under one transparent frame. Same measurements as the phone app (lib/batch.dart).
+import { drawBackdrop } from './backdrop.js';
 import { clampFrame } from './useFraming.js';
 import { fileName } from './platform.js';
 import { loadPhoto } from './post.js';
@@ -23,29 +24,6 @@ const cover = (photo, f, fr) => {
   return [(f.w - w) / 2 + fr.x, (f.h - h) / 2 + fr.y, w, h];
 };
 
-/** A blurred copy of the photo that covers the frame (Safari has no canvas blur, so it is done by hand on a tiny copy). */
-function backdrop(photo, f) {
-  const k = 128 / f.w, W = 128, H = Math.round(f.h * k), c = canvas(W, H), x = c.getContext('2d', { willReadFrequently: true });
-  const [l, t, w, h] = cover(photo, f, { z: 1.15, x: 0, y: 0 });
-  x.imageSmoothingQuality = 'high';
-  x.drawImage(photo, l * k, t * k, w * k, h * k);
-  const im = x.getImageData(0, 0, W, H), r = Math.max(1, Math.round(H / 40));
-  let a = im.data, b = new Uint8ClampedArray(a.length);
-  const pass = (n, m, step, line) => {                 // box blur along one direction
-    for (let j = 0; j < m; j++) for (let ch = 0; ch < 3; ch++) {
-      const at = i => a[j * line + Math.max(0, Math.min(n - 1, i)) * step + ch];
-      let sum = 0;
-      for (let i = -r; i <= r; i++) sum += at(i);
-      for (let i = 0; i < n; i++) { b[j * line + i * step + ch] = sum / (2 * r + 1); sum += at(i + r + 1) - at(i - r); }
-    }
-    for (let i = 3; i < a.length; i += 4) b[i] = 255;
-    [a, b] = [b, a];
-  };
-  for (let i = 0; i < 3; i++) { pass(W, H, 4, W * 4); pass(H, W, W * 4, 4); }
-  x.putImageData(new ImageData(a, W, H), 0, 0);
-  return c;
-}
-
 /** Paints one result; `size` is the width of the canvas it goes to. */
 export function drawBatch(c, { photo, overlay, f, frame, whole }, size = f.w) {
   c.save();
@@ -54,12 +32,7 @@ export function drawBatch(c, { photo, overlay, f, frame, whole }, size = f.w) {
   c.imageSmoothingQuality = 'high';
   if (whole) {
     const s = Math.min(f.w / photo.width, f.h / photo.height), w = photo.width * s, h = photo.height * s;
-    if (w < f.w - 1 || h < f.h - 1) {
-      const back = backdrop(photo, f);
-      c.drawImage(back, 0, 0, f.w, f.h);
-      free(back);
-      c.fillStyle = '#00000059'; c.fillRect(0, 0, f.w, f.h);
-    }
+    if (w < f.w - 1 || h < f.h - 1) drawBackdrop(c, photo, f.w, f.h);
     c.drawImage(photo, (f.w - w) / 2, (f.h - h) / 2, w, h);
   } else c.drawImage(photo, ...cover(photo, f, clampFrame(frame, photo.width, photo.height, f.w, f.h)));
   if (overlay) c.drawImage(overlay, 0, 0, f.w, f.h);

@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { START, drawBatch, free } from '../lib/batch.js';
 import { loadPhoto } from '../lib/post.js';
 import { clampFrame, useFraming } from '../lib/useFraming.js';
-import { Button, Frame, Icon, Tabs, Top, useUi } from '../ui.jsx';
-import { FITS } from './Batch.jsx';
+import { Button, FITS, Frame, Icon, Tabs, Top, useUi } from '../ui.jsx';
 
 /** One photo of the batch, large: move it, zoom it, or take it out. */
 export default function BatchPhoto({ item, f, overlay, onChange, onRemove }) {

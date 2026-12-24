@@ -112,6 +112,9 @@ export const Tabs = ({ items, value, onChange, label }) => (
   </div>
 );
 
+/** Fill the frame (the edges may be cut), or show the whole photo over a blurred copy of itself. */
+export const FITS = [[false, 'ملء الإطار'], [true, 'الصورة كاملة']];
+
 export const Slider = ({ label, value, max = 1, step = .01, text, onChange, disabled }) => (
   <label className="slider">
     <span>{label}</span>
