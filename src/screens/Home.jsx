@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon, usePicker, useUi } from '../ui.jsx';
 import { templates, thumb } from '../lib/post.js';
+import { programs } from '../lib/programs.js';
 import { canMakeVideo, installed, isIOS } from '../lib/platform.js';
 import * as engine from '../lib/engine.js';
 
@@ -11,10 +12,11 @@ export default function Home() {
   const { nav, say } = useUi();
   const [hint, setHint] = useState(isIOS && !installed && !seen());
   useEffect(() => { engine.ready().catch(() => {}); }, []);
-  const pick = usePicker('video/*', file => nav.push({ name: 'video', file }));
-  const video = () => canMakeVideo ? pick() : say(isIOS
+  const tpl = useRef();                          // the program chosen before the video, if any
+  const pick = usePicker('video/*', file => nav.push({ name: 'video', file, tpl: tpl.current }));
+  const video = program => { tpl.current = program; canMakeVideo ? pick() : say(isIOS
     ? 'قالب الفيديو يحتاج iOS 16.4 أو أحدث. حدّث نظام الآيفون، ومنشورات الصور تعمل معك الآن.'
-    : 'هذا المتصفح لا يدعم صناعة الفيديو. افتح الرابط في أحدث نسخة من Chrome.');
+    : 'هذا المتصفح لا يدعم صناعة الفيديو. افتح الرابط في أحدث نسخة من Chrome.'); };
   const close = () => { setHint(false); try { localStorage.setItem('install-hint', 'off'); } catch {} };
 
   return (
@@ -28,8 +30,8 @@ export default function Home() {
         </aside>
       )}
       <h1>اختر القالب</h1>
-      <p className="soft">فيديو، أو مجموعة صور، أو منشور صورة</p>
-      <button type="button" className="vcard" onClick={video}>
+      <p className="soft">فيديو، أو فيديو برنامج، أو مجموعة صور، أو منشور صورة</p>
+      <button type="button" className="vcard" onClick={() => video()}>
         <img src={`${BASE}img/template_preview.jpg`} alt="" />
         <span><b>فيديو</b><small>العنوان المتحرك والشعار والخاتمة</small></span>
         <i><Icon n="play" size={24} /></i>
@@ -38,6 +40,15 @@ export default function Home() {
         <i style={{ '--r': 1 }} /><i className="wide" style={{ '--r': 3 / 2 }} />
         <span><b>مجموعة صور</b><small>القالب فوق كل الصور دفعة واحدة</small></span>
       </button>
+      <h2>فيديو البرامج</h2>
+      <div className="grid three">
+        {programs.map(p => (
+          <button type="button" key={p.id} className="pcard" onClick={() => video(p)}>
+            <img src={`${BASE}programs/thumbs/${p.id}.jpg`} alt="" />
+            <span>{p.name}</span>
+          </button>
+        ))}
+      </div>
       <h2>منشور صورة</h2>
       <div className="grid">
         {templates.map(t => (

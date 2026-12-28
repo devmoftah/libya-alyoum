@@ -41,6 +41,9 @@ svg{flex:none;display:block}
 .pcard img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}
 .pcard span{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:15px;font-weight:600}
 .pcard i,.chips i,.lab i{flex:none;width:12px;height:12px;border-radius:3px}
+.grid.three{grid-template-columns:repeat(3,1fr);gap:10px}
+.three .pcard img{aspect-ratio:1}
+.three .pcard span{justify-content:center;padding:8px 4px;font-size:13px;white-space:nowrap}
 .vcard:active,.pcard:active,.btn:active{filter:brightness(1.15)}
 
 /* bars and buttons */
@@ -77,6 +80,9 @@ svg{flex:none;display:block}
 .thin{position:absolute;inset:auto 0 0;height:4px;background:#ffffff2e}
 .thin i,.bar i{display:block;height:100%;background:var(--red)}
 .tip{font-size:12px;margin-top:8px}
+
+/* a small square picture: the button must not cover the strap */
+@media(max-height:700px){.square .pill.anim{left:5px;bottom:5px;transform:none;height:26px;padding:0 8px;gap:0;font-size:0}}
 
 /* fields */
 .field{flex:none;display:block;margin-top:10px}
@@ -144,8 +150,10 @@ svg{flex:none;display:block}
 .option small{font-size:12px;color:var(--soft)}
 .option[aria-pressed=true]{background:var(--surface);border-color:var(--focus)}
 .option[aria-pressed=true] i{border:6px solid var(--focus);background:var(--bg)}
-.playing{position:absolute;inset:0;background:#000}
-.frame .playing video{inset:auto;left:var(--x);top:var(--y);width:var(--w);height:var(--h);max-width:none;object-fit:fill}
+.playing{position:absolute;background:#000;overflow:hidden}
+.playing div{position:absolute}
+.frame .playing video{object-fit:fill}
+.frame .playing img{max-width:none}
 
 /* a second photo over the first */
 .photorow{flex:none;display:flex;gap:8px;margin-top:10px}

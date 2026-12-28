@@ -4,16 +4,20 @@ import * as MB from 'mediabunny';
 import { BlobTarget } from './blobTarget.js';
 import { decodeWithoutWebCodecs, ensureAac } from './audioFallback.js';
 import { isIOS } from './platform.js';
+import { drawStrap, layoutStrap, reel } from './programs.js';
 
 const BASE = import.meta.env.BASE_URL;
 
 // ---------- template (from the After Effects project «فيديو النهائي») ----------
 const W = 1080, H = 1920, FPS = 30;    // Reels, 9:16; every position below is in this space, whatever size is exported
+let tpl = reel;                        // the template in use: this one, or a program's (programs.js)
 const TOP = 160;                       // the design was made at 1080×1600: it sits in the middle, clear of the Reels buttons
-export const QUALITY = {
-  high:{w:1080, h:1920, br:16e6},       // 16 Mbps keeps the small logo and text edges clean
-  fast:{w:720,  h:1280, br:7.5e6}       // same shape, less than half the pixels
+const QUALITY = {
+  high:{k:1,   br:16e6},                // 16 Mbps keeps the small logo and text edges clean
+  fast:{k:2/3, br:7.5e6}                // same shape, less than half the pixels
 };
+/** Size of the finished video. */
+export const outSize = (t, quality) => ({w: Math.round(t.W * QUALITY[quality].k), h: Math.round(t.H * QUALITY[quality].k)});
 const OUTRO_LEAD = 0.9667;      // outro starts this many seconds before the clip ends
 const OUTRO_LEN = 5.0333;       // intro-socialmedia length
 const OUTRO_FADE = 0.5;         // opacity 0 -> 100 %
@@ -21,7 +25,8 @@ const LOGO = {frames:105, fps:24, cols:8, w:216, h:54, x:759, y:TOP + 203, perio
 const SOCIAL = {x:361, y:TOP + 1396, w:393, h:32};
 const FONTS = {
   head:{family:'LTHead', file:'somar-500.woff2'},   // Somar Medium in the AE file
-  sub: {family:'LTSub',  file:'somar-700.woff2'}    // Somar Bold in the AE file
+  sub: {family:'LTSub',  file:'somar-700.woff2'},   // Somar Bold in the AE file
+  strap:{family:'Strap', file:'somar-700.woff2'}    // the programs' PSD files use Speda Bold
 };
 const LT = {
   head:{F:72, cx:530, cy:TOP + 1164, k:1.5, S:0.359, c3:'#d31717', c4:'#890b0b', font:'head'},
@@ -55,6 +60,10 @@ async function loadAssets(){
     fetch(BASE + 'video/outro-1920.mp4').then(r => r.blob()), fetch(BASE + 'video/logo_sfx.mp3').then(r => r.arrayBuffer()), ...fl]);
   Object.assign(assets, {sprite, social, poster, outro, sfx});
 }
+
+const frames = {};                     // the programs' pictures, by id
+export const frameUrl = p => `${BASE}programs/${p.id}.webp`;
+const loadFrame = async p => { if (p.id) frames[p.id] ||= await img(frameUrl(p)); };
 
 // ---------- drawing ----------
 function fitText(ctx, spec, text){
@@ -117,43 +126,50 @@ function drawLogo(ctx, t){
     ctx.drawImage(assets.sprite, (i % LOGO.cols) * LOGO.w, Math.floor(i / LOGO.cols) * LOGO.h, LOGO.w, LOGO.h, LOGO.x, LOGO.y, LOGO.w, LOGO.h);
   }
 }
-// the clip always fills the 1080×1920 frame; the user may zoom (z ≥ 1) and move it (x, y in output pixels)
-export function coverRect(sw, sh, f){
+// the clip always fills the template's window; the user may zoom (z ≥ 1) and move it (x, y in output pixels)
+export function coverRect(win, sw, sh, f){
   const z = Math.max(1, f ? f.z : 1);
-  const s = Math.max(W / sw, H / sh) * z, w = sw * s, h = sh * s;
-  const mx = (w - W) / 2, my = (h - H) / 2;
+  const s = Math.max(win.w / sw, win.h / sh) * z, w = sw * s, h = sh * s;
+  const mx = (w - win.w) / 2, my = (h - win.h) / 2;
   const x = Math.max(-mx, Math.min(mx, f ? f.x : 0)), y = Math.max(-my, Math.min(my, f ? f.y : 0));
-  return [(W - w) / 2 + x, (H - h) / 2 + y, w, h];
+  return [win.x - mx + x, win.y - my + y, w, h];
 }
 // src: a canvas, or a decoded VideoSample drawn straight from the decoder (no copies in between)
-function drawVideo(ctx, src, frame, k = 1){
-  if (!src) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); return; }
+function drawVideo(ctx, win, src, frame, k = 1){
+  if (!src) { ctx.fillStyle = '#000'; ctx.fillRect(win.x, win.y, win.w, win.h); return; }
   const sample = src instanceof MB.VideoSample;
   const sw = sample ? src.displayWidth : src.width, sh = sample ? src.displayHeight : src.height;
-  const [x, y, w, h] = coverRect(sw, sh, frame);
+  const [x, y, w, h] = coverRect(win, sw, sh, frame);
   const s = w * k / sw;               // shrinking down to a third: bilinear is good enough; better modes build mipmaps of every 4K frame
   ctx.imageSmoothingQuality = s > 1 ? 'high' : s >= .3 ? 'low' : 'medium';
   if (sample) src.draw(ctx, x, y, w, h); else ctx.drawImage(src, x, y, w, h);
 }
 // outro-1920.mp4 is made at the full 1080×1920 and must be drawn whole: Safari ignores the source rectangle of a decoded
 // video frame, so drawing it in slices puts a complete outro into every slice (three outros on top of each other).
-function drawOutro(ctx, src){
+// A square video shows its middle part: the rest falls outside the canvas.
+function drawOutro(ctx, src, height){
+  const y = (height - H) / 2;
   ctx.imageSmoothingQuality = 'medium';
-  if (src instanceof MB.VideoSample) src.draw(ctx, 0, 0, W, H); else ctx.drawImage(src, 0, 0, W, H);
+  if (src instanceof MB.VideoSample) src.draw(ctx, 0, y, W, H); else ctx.drawImage(src, 0, y, W, H);
 }
 // one full frame of the template at time t
 function compose(ctx, t, o){
   const oa = o.outro && t >= o.outroAt ? Math.min(1, (t - o.outroAt) / OUTRO_FADE) : 0;
   if (oa < 1){
-    drawVideo(ctx, t < o.D ? o.vid : null, o.frame, o.k);
-    drawLT(ctx, LT.sub, o.sub, subL(t));
-    drawLT(ctx, LT.head, o.head, headL(t));
-    ctx.drawImage(assets.social, SOCIAL.x, SOCIAL.y);
-    drawLogo(ctx, t);
+    drawVideo(ctx, o.tpl.win, t < o.D ? o.vid : null, o.frame, o.k);
+    if (o.tpl.id){
+      if (frames[o.tpl.id]) ctx.drawImage(frames[o.tpl.id], 0, 0, o.tpl.W, o.tpl.H);   // covers all but the window
+      drawStrap(ctx, o.tpl, o.head, t, FONTS.strap.family);
+    } else {
+      drawLT(ctx, LT.sub, o.sub, subL(t));
+      drawLT(ctx, LT.head, o.head, headL(t));
+      ctx.drawImage(assets.social, SOCIAL.x, SOCIAL.y);
+      drawLogo(ctx, t);
+    }
   }
   if (oa > 0){
     ctx.globalAlpha = oa;
-    drawOutro(ctx, o.outro);
+    drawOutro(ctx, o.outro, o.tpl.H);
     ctx.globalAlpha = 1;
   }
 }
@@ -177,7 +193,7 @@ export function timing({a, b, reps}){
 let assetsReady = null;
 export const ready = () => assetsReady ||= loadAssets().then(() => preview(), err => { assetsReady = null; throw err; });
 
-const still = () => ({...txt, D: Infinity, vid: clip ? clip.still : assets.poster, frame: clip ? clip.frame : null, outro: null});
+const still = () => ({...txt, tpl, D: Infinity, vid: clip ? clip.still : assets.poster, frame: clip ? clip.frame : null, outro: null});
 export function preview(t = 2.2){
   if (!assets.sprite || busy) return;
   compose(pctx, t, still());
@@ -201,10 +217,11 @@ export function setFrame(f){ if (!clip) return; clip.frame = {...f}; if (!anim) 
 export function cancel(){ cancelled = true; }
 export function reset(){ loadId++; stopAnim(); clearExtra(); clip?.input.dispose?.(); clip = null; preview(); }
 
-/** true when a line is too long even at its smallest size, so its box would run off the picture. */
+/** true when a line is too long even at its smallest size, so its box would run off the picture (or the strap is too small for it). */
 export function tooLong(which, text){
   text = String(text || '').trim();
   if (!text || !assets.sprite) return false;
+  if (tpl.id) return layoutStrap(pctx, text, FONTS.strap.family).over;
   const {F, w} = fitText(pctx, LT[which], text);
   return w + .7 * F > 1010;
 }
@@ -216,12 +233,15 @@ async function audioMode(track){
   return ['aac', 'mp3', 'flac'].includes(await track.getCodec()) ? 'page' : null;
 }
 
-/** Opens the picked file; resolves to its facts or throws Error('codec' | 'read' | 'stale'). */
-export async function load(file){
+/** Opens the picked file in a template; resolves to its facts or throws Error('codec' | 'read' | 'stale'). */
+export async function load(file, template = reel){
   const id = ++loadId;
   stopAnim();
   clip?.input.dispose?.(); clip = null;
-  await ready();
+  tpl = template;
+  if (canvas.height !== tpl.H) Object.assign(canvas, {width: tpl.W, height: tpl.H});
+  await Promise.all([ready(), loadFrame(tpl)]);
+  if (id !== loadId) throw new Error('stale');
   const input = new MB.Input({source: new MB.BlobSource(file), formats: MB.ALL_FORMATS});
   try {
     const vt = await input.getPrimaryVideoTrack();
@@ -370,7 +390,7 @@ export async function render({cut, mix, quality = 'high'} = {}){
   const t00 = performance.now();
   try {
     if (typeof VideoEncoder === 'undefined') throw new Error('noenc');
-    const {a, b, reps} = cut || {a: 0, b: clip.D, reps: 1}, {t0, vt} = clip, Q = QUALITY[quality], T = timing({a, b, reps});
+    const {a, b, reps} = cut || {a: 0, b: clip.D, reps: 1}, {t0, vt} = clip, tp = tpl, Q = {...outSize(tp, quality), br: QUALITY[quality].br * tp.rate}, T = timing({a, b, reps});
     const frame = {...clip.frame}, tx = {...txt};
     const N = Math.round(T.total * FPS);
     send({type: 'progress', p: 0, stage: 'audio', left: null});
@@ -386,8 +406,8 @@ export async function render({cut, mix, quality = 'high'} = {}){
     stopIfCancelled();
 
     const page = isIOS ? Object.assign(document.createElement('canvas'), {width: Q.w, height: Q.h}) : new OffscreenCanvas(Q.w, Q.h);
-    const ctx = page.getContext('2d', {alpha: false}), k = Q.w / W;
-    ctx.setTransform(k, 0, 0, Q.h / H, 0, 0);
+    const ctx = page.getContext('2d', {alpha: false}), k = Q.w / tp.W;
+    ctx.setTransform(k, 0, 0, Q.h / tp.H, 0, 0);
     const target = new BlobTarget('video/mp4');
     output = new MB.Output({format: new MB.Mp4OutputFormat({fastStart: false}), target: target.stream});
     const vsrc = new MB.CanvasSource(page, {codec: vcodec, bitrate: Q.br, keyFrameInterval: 2, hardwareAcceleration});
@@ -421,13 +441,13 @@ export async function render({cut, mix, quality = 'high'} = {}){
       const [v, o] = await Promise.all([i < nv ? vIt.next() : null, i >= oStart ? oIt.next() : null, encoding]);
       if (v && !v.done && v.value){ lastV?.close(); lastV = v.value; }
       if (o && !o.done && o.value){ lastO?.close(); lastO = o.value; }
-      compose(ctx, t, {...tx, D: T.D, vid: lastV, frame, outro: lastO, outroAt: T.outroAt, k});
+      compose(ctx, t, {...tx, tpl: tp, D: T.D, vid: lastV, frame, outro: lastO, outroAt: T.outroAt, k});
       encoding = vsrc.add(t, 1 / FPS);
       const now = performance.now();
       if (now - told > 250 || i === N - 1){
         told = now;
         send({type: 'progress', p: (i + 1) / N, stage: 'video', left: i > 20 ? (now - started) / 1000 / (i + 1) * (N - i - 1) : null});
-        if (now - shown > 900){ shown = now; pctx.drawImage(page, 0, 0, W, H); }
+        if (now - shown > 900){ shown = now; pctx.drawImage(page, 0, 0, tp.W, tp.H); }
       }
     }
     await encoding;
@@ -454,4 +474,3 @@ function slice(buf, sec){
   for (let c = 0; c < buf.numberOfChannels; c++) out.copyToChannel(buf.getChannelData(c).subarray(a, a + n), c);
   return out;
 }
-export { W, H };

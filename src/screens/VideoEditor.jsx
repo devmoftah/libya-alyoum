@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as engine from '../lib/engine.js';
 import { createPlayer } from '../lib/player.js';
 import { ar, clock, fileName, isIOS, keepAwake } from '../lib/platform.js';
+import { reel } from '../lib/programs.js';
 import { clampFrame, useFraming } from '../lib/useFraming.js';
 import { Button, CanvasHost, Confirm, Field, Frame, Icon, RangeBar, Slider, Tabs, Top, usePicker, useUi } from '../ui.jsx';
 
@@ -17,11 +18,12 @@ const EXTRA_ERR = {
 };
 const TABS = [['text', 'النص', 'text'], ['cut', 'القص', 'cut'], ['sound', 'الصوت', 'music'], ['quality', 'الجودة', 'speed']];
 const VOL = { clip: 1, extra: 1, outro: 1, start: 0, through: false };
+const size = ({ w, h }) => `${ar(w)}×${ar(h)}`;
 const pc = v => `${ar(Math.round(v * 100))}٪`;
 let lastQuality = 'high';                          // remembered while the app is open
 
-/** Write the text over the chosen video, then make it — one screen in two phases. */
-export default function VideoEditor({ file }) {
+/** Write the text over the chosen video, then make it — one screen in two phases. `tpl`: a program's template, or the channel's own. */
+export default function VideoEditor({ file, tpl = reel }) {
   const { nav, say } = useUi();
   const [head, setHead] = useState('');
   const [sub, setSub] = useState('');
@@ -46,11 +48,11 @@ export default function VideoEditor({ file }) {
     source.current = f;
     setClip(null); setErr(null); setFrame(START);
     try {
-      const c = await engine.load(f);
+      const c = await engine.load(f, tpl);
       setClip(c); setCut({ a: 0, b: c.duration, reps: 1 });
       if (c.lostAudio) say('صوت هذا الفيديو بصيغة غير مدعومة وسيُحذف.');
     } catch (e) { if (e.message !== 'stale') setErr(LOAD_ERR[e.message] || LOAD_ERR.read); }
-  }, [say, player]);
+  }, [say, player, tpl]);
   const pick = usePicker('video/*', open);
 
   const addSound = async (f, video) => {
@@ -85,18 +87,19 @@ export default function VideoEditor({ file }) {
     if (m.type === 'progress') setJob(m);
   }), []);
 
-  const move = f => { if (!clip) return; const n = clampFrame(f, clip.width, clip.height, engine.W, engine.H); setFrame(n); engine.setFrame(n); };
+  const move = f => { if (!clip) return; const n = clampFrame(f, clip.width, clip.height, tpl.win.w, tpl.win.h); setFrame(n); engine.setFrame(n); };
   const framed = frame.z !== 1 || frame.x || frame.y;
-  useFraming(pad, { enabled: !!clip && !job, frame, W: engine.W, onChange: move, onReset: () => move(START) });
+  useFraming(pad, { enabled: !!clip && !job, frame, W: tpl.win.w, onChange: move, onReset: () => move(START) });
 
-  const long = clip && (engine.tooLong('head', head) ? 'العنوان' : engine.tooLong('sub', sub) ? 'السطر الثاني' : null);
+  const long = clip && (tpl.id ? engine.tooLong('strap', head) && 'النص أطول من مساحة الستراب. اختصره قليلاً.'
+    : [['head', head, 'العنوان'], ['sub', sub, 'السطر الثاني']].filter(([k, text]) => engine.tooLong(k, text)).map(l => `${l[2]} أطول من عرض الفيديو. اختصره قليلاً.`)[0]);
 
   const plain = !head.trim() && !sub.trim();       // both lines are optional: the video is then made without them
 
   const make = async () => {
     document.activeElement?.blur?.();
     player.stop();
-    if (long) return say(`${long} أطول من عرض الفيديو. اختصره قليلاً.`);
+    if (long) return say(long);
     setJob({ p: 0, stage: 'audio', left: null });
     nav.hold(() => setAsking(true));
     const release = keepAwake();
@@ -120,10 +123,10 @@ export default function VideoEditor({ file }) {
   };
 
   const preview = (
-    <Frame w={engine.W} h={engine.H}>
+    <Frame w={tpl.W} h={tpl.H} className={tpl.id ? 'square' : ''}>
       <CanvasHost canvas={engine.canvas} label="معاينة الفيديو مع النص" />
-      {showing && <Playing el={showing} at={engine.coverRect(clip.width, clip.height, frame)} />}
-      {!job && <div className="pad" ref={pad} />}
+      {showing && <Playing el={showing} tpl={tpl} at={engine.coverRect(tpl.win, clip.width, clip.height, frame)} />}
+      {!job && <div className="pad" ref={pad} style={place(tpl.win, tpl)} />}
       {!clip && !err && <div className="veil"><span className="spin" /><span>جاري فتح الفيديو…</span></div>}
       {err && <div className="veil"><p>{err}</p></div>}
       {!job && clip && <>
@@ -164,7 +167,7 @@ export default function VideoEditor({ file }) {
     </div>
   );
   const panel = {
-    text: () => <>
+    text: () => tpl.id ? <Field label="نص الستراب (اختياري)" value={head} onChange={setHead} hint="بني وليد تواجه السيول.." multi /> : <>
       <Field label="العنوان — المربع الأحمر (اختياري)" swatch="#D31717" value={head} onChange={setHead} hint="أجــواء شــتــويــة" enterKeyHint="next" />
       <Field label="السطر الثاني — المربع الأزرق (اختياري)" swatch="#006CFF" value={sub} onChange={setSub} hint="اتركه فارغاً إذا يكفيك العنوان" enterKeyHint="done" />
     </>,
@@ -183,16 +186,16 @@ export default function VideoEditor({ file }) {
       <Slider label="صوت الخاتمة" value={mix.outro} text={pc(mix.outro)} onChange={v => level('outro', v)} />
       {extra?.duration ? <label className="switch"><span>يستمر الصوت المضاف مع الخاتمة</span><input type="checkbox" role="switch" checked={mix.through} onChange={e => setMix(m => ({ ...m, through: e.target.checked }))} /></label> : null}
     </>,
-    quality: () => [['high', 'جودة عالية', 'مقاس ريلز ١٠٨٠×١٩٢٠'], ['fast', 'رندر سريع', '٧٢٠×١٢٨٠ — وقت أقل وملف أصغر']].map(([id, name, note]) => (
+    quality: () => [['high', 'جودة عالية', `${tpl.id ? 'مقاس القالب' : 'مقاس ريلز'} ${size(engine.outSize(tpl, 'high'))}`], ['fast', 'رندر سريع', `${size(engine.outSize(tpl, 'fast'))} — وقت أقل وملف أصغر`]].map(([id, name, note]) => (
       <button type="button" key={id} className="option" aria-pressed={quality === id} onClick={() => { lastQuality = id; setQuality(id); }}><i /><span><b>{name}</b><small>{note}</small></span></button>
     )),
   }[tab];
 
   return (
     <main className="screen edit">
-      <Top title="تعديل الفيديو" onBack={nav.back} action={<button type="button" className="link" onClick={pick}>تغيير الفيديو</button>} />
+      <Top title={tpl.name || 'تعديل الفيديو'} onBack={nav.back} action={<button type="button" className="link" onClick={pick}>تغيير الفيديو</button>} />
       {preview}
-      {long ? <p className="amber mid">{long} أطول من عرض الفيديو. اختصره قليلاً.</p> : <p className="soft mid tip">اسحب الفيديو لتحريكه، وكبّره بإصبعين</p>}
+      {long ? <p className="amber mid">{long}</p> : <p className="soft mid tip">اسحب الفيديو لتحريكه، وكبّره بإصبعين</p>}
       <Tabs items={TABS} value={tab} onChange={go} label="أدوات التعديل" />
       <div className={`panel ${tab}`}>{panel()}</div>
       <Button icon="make" onClick={make} disabled={!clip || (extra && !extra.duration)}>{plain ? 'رندر بدون نص' : 'رندر الفيديو'}</Button>
@@ -200,10 +203,17 @@ export default function VideoEditor({ file }) {
   );
 }
 
-/** The clip itself while it plays, placed exactly where the template puts it. */
-function Playing({ el, at: [x, y, w, h] }) {
-  const ref = useRef();
+/** CSS place of a box (in the template's pixels) inside another one. */
+const place = ({ x, y, w, h }, { x: X = 0, y: Y = 0, W, H }) => ({ inset: 'auto', left: (x - X) / W * 100 + '%', top: (y - Y) / H * 100 + '%', width: w / W * 100 + '%', height: h / H * 100 + '%' });
+
+/** The clip itself while it plays, placed exactly where the template puts it, under the edges of a program's window. */
+function Playing({ el, tpl, at: [x, y, w, h] }) {
+  const ref = useRef(), { win } = tpl, inside = { x: win.x, y: win.y, W: win.w, H: win.h };
   useEffect(() => { ref.current.append(el); }, [el]);
-  const p = (v, of) => v / of * 100 + '%';
-  return <div className="playing" ref={ref} style={{ '--x': p(x, engine.W), '--y': p(y, engine.H), '--w': p(w, engine.W), '--h': p(h, engine.H) }} />;
+  return (
+    <div className="playing" style={place(win, tpl)}>
+      <div ref={ref} style={place({ x, y, w, h }, inside)} />
+      {tpl.id && <img src={engine.frameUrl(tpl)} alt="" style={place({ x: 0, y: 0, w: tpl.W, h: tpl.H }, inside)} />}
+    </div>
+  );
 }
