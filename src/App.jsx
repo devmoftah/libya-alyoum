@@ -43,7 +43,7 @@ export default function App() {
     <Ui.Provider value={{ nav, say }}>
       {stack.map((s, i) => {
         const S = Screen[s.name];
-        // the post editor stays alive under its result, so «تعديل النص» returns to the same work
+        // the post editor stays alive under its result, so «تعديل» returns to the same work
         return <div className="layer" key={i + s.name} hidden={i !== stack.length - 1} inert={i !== stack.length - 1}><S {...s} active={i === stack.length - 1} /></div>;
       })}
       <div className="toastbox" role="status" aria-live="polite">{toast && <div className="toast" key={toast.id}>{toast.text}</div>}</div>

@@ -16,15 +16,17 @@ export const clampPhoto = (photo, f, whole) => whole
   : clampFrame(f, photo.width, photo.height, PW, PH);
 
 const area = (l, t, r, b) => ({ l, t, w: r - l, h: b - t });
-const card = area(170, 728, 930, 1128);
-const base = { photo: true, maxFont: 64, lineHeight: 1.62, area: card };
+const card = area(130, 742, 950, 1218);
+// photo: false = a full background with no photo under it; text: false = a ready picture, nothing is written on it
+const base = { photo: true, text: true, maxFont: 68, lineHeight: 1.62, area: card };
 export const templates = [
-  { ...base, id: 'news', name: 'أخبار', swatch: '#EC1C24' },
-  { ...base, id: 'world', name: 'أخبار العالم', swatch: '#3F4AA0' },
-  { ...base, id: 'weather', name: 'طقس', swatch: '#46C2CF' },
-  { ...base, id: 'sports', name: 'رياضة', swatch: '#22B24C' },
-  { ...base, id: 'breaking', name: 'عاجل', swatch: '#C62828', area: area(170, 736, 930, 1118) },
-  { ...base, id: 'breaking_full', name: 'عاجل بدون صورة', swatch: '#8E1218', area: area(140, 300, 920, 1090), photo: false, maxFont: 96, lineHeight: 1.5 },
+  { ...base, id: 'news', name: 'أخبار', swatch: '#ED1C24', area: area(130, 768, 950, 1218) },
+  { ...base, id: 'world', name: 'أخبار العالم', swatch: '#434CA0' },
+  { ...base, id: 'weather', name: 'طقس', swatch: '#49C3CF' },
+  { ...base, id: 'sports', name: 'رياضة', swatch: '#37B554' },
+  { ...base, id: 'breaking', name: 'عاجل', swatch: '#D91517', area: area(130, 786, 950, 1218) },
+  { ...base, id: 'breaking_full', name: 'عاجل بدون صورة', swatch: '#B5141B', area: area(110, 250, 970, 1120), photo: false, maxFont: 100, lineHeight: 1.5 },
+  { ...base, id: 'breaking_only', name: 'عاجل بدون نص', swatch: '#8E1218', photo: false, text: false },
 ];
 export const thumb = t => `${BASE}posts/thumbs/${t.id}.jpg`;
 
@@ -197,7 +199,7 @@ export function drawPost(c, { t, template, photo, frame, whole, second, bold, re
   if (two) drawSecondShadow(c, second);
   if (template) c.drawImage(template, 0, 0, PW, PH);
   if (two) drawSecond(c, second, template);
-  if (bold.trim() || rest.trim()) {
+  if (t.text && (bold.trim() || rest.trim())) {
     const { lines, fs, pitch } = layoutText(t, bold, rest, justify);
     c.fillStyle = '#fff'; c.direction = 'rtl'; c.textAlign = 'right'; c.textBaseline = 'alphabetic';
     let y = t.area.t + t.area.h / 2 - lines.length * pitch / 2 + pitch * (1126 / 1626);   // Somar's ascent share of a line

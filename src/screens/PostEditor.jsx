@@ -53,11 +53,11 @@ export default function PostEditor({ initial }) {
   const framed = live && ['z', 'x', 'y'].some(k => frame[k] !== START[+whole][k]);
 
   const text = bold.trim() || rest.trim();
-  const over = fonts && text && layoutText(t, bold, rest, justify).over;
+  const over = fonts && t.text && text && layoutText(t, bold, rest, justify).over;
   const save = async () => {
     document.activeElement?.blur?.();
     if (t.photo && !photo) return say('اختر صورة الخبر أولاً.');
-    if (!text) return say('اكتب نص الخبر أولاً.');
+    if (t.text && !text) return say('اكتب نص الخبر أولاً.');
     if (over) return say('النص أطول من البطاقة. اختصره قليلاً.');
     setBusy('save');
     try {
@@ -86,9 +86,11 @@ export default function PostEditor({ initial }) {
         <Tabs items={FITS} value={whole} onChange={setWhole} label="وضع الصورة داخل القالب" />
         <button type="button" onClick={pickSecond} disabled={!!busy}><Icon n="layers" size={17} />{second ? 'تغيير الثانية' : 'صورة ثانية'}</button>
       </div>}
-      <Field label="الكلمات البارزة — بخط عريض" value={bold} onChange={setBold} hint="مجلس النواب" bold enterKeyHint="next" />
-      <Field label="بقية الخبر" value={rest} onChange={setRest} hint="يعقد جلسة لمناقشة…" multi />
-      <label className="switch"><span>مدّ الأسطر تلقائياً لتملأ عرض البطاقة</span><input type="checkbox" role="switch" checked={justify} onChange={e => setJustify(e.target.checked)} /></label>
+      {t.text ? <>
+        <Field label="الكلمات البارزة — بخط عريض" value={bold} onChange={setBold} hint="مجلس النواب" bold enterKeyHint="next" />
+        <Field label="بقية الخبر" value={rest} onChange={setRest} hint="يعقد جلسة لمناقشة…" multi />
+        <label className="switch"><span>مدّ الأسطر تلقائياً لتملأ عرض البطاقة</span><input type="checkbox" role="switch" checked={justify} onChange={e => setJustify(e.target.checked)} /></label>
+      </> : <p className="soft mid">هذا القالب جاهز كما هو، ولا يحتاج إلى صورة أو نص</p>}
       <Button icon="image" onClick={save} disabled={!!busy || !template || !fonts}>{busy === 'save' ? 'جاري التجهيز…' : 'تجهيز الصورة'}</Button>
     </main>
   );
