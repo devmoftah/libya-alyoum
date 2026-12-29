@@ -44,6 +44,8 @@ svg{flex:none;display:block}
 .grid.three{grid-template-columns:repeat(3,1fr);gap:10px}
 .three .pcard img{aspect-ratio:1}
 .three .pcard span{justify-content:center;padding:8px 4px;font-size:13px;white-space:nowrap}
+.grid.daily{grid-template-columns:repeat(2,1fr)}
+.daily .pcard img{aspect-ratio:1}
 .vcard:active,.pcard:active,.btn:active{filter:brightness(1.15)}
 
 /* bars and buttons */
@@ -191,6 +193,35 @@ svg{flex:none;display:block}
 .making .count{margin-top:auto}
 .making .btn.line{margin-bottom:auto}
 
+/* prayer times and weather */
+.note{font-size:12px;margin-top:8px}
+.day{flex:none;display:flex;align-items:center;gap:8px;margin-top:10px}
+.day button{width:44px;height:44px;border-radius:12px;background:var(--surface);display:grid;place-items:center}
+.day .next svg{transform:scaleX(-1)}
+.day label{flex:1;position:relative;height:44px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line);background:var(--field);font-size:15px;overflow:hidden}
+.day input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;padding:0;margin:0;cursor:pointer}
+.day label:focus-within{border-color:var(--focus)}
+.times,.cities{flex:none;display:grid;gap:6px 4px;margin-top:10px;align-items:center;text-align:center;font-size:12px;color:var(--soft)}
+.times{grid-template-columns:52px repeat(5,1fr)}
+.times b{font-size:13px;color:var(--ink);text-align:start}
+.times span{line-height:1.3}
+.times input,.cities input{display:block;width:100%;height:44px;padding:0;border:1px solid var(--line);border-radius:11px;background:var(--field);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center;outline:0;-webkit-user-select:text;user-select:text}
+.times input::placeholder,.cities input::placeholder{color:var(--faint);font-weight:400;opacity:1}
+.times input:focus,.cities input:focus{border-color:var(--focus);box-shadow:0 0 0 .5px var(--focus)}
+.times .miss,.cities .miss{border-color:var(--amber)}
+.cities{grid-template-columns:repeat(5,1fr);gap:8px}
+.cities>div{display:grid;gap:6px}
+.cities b{font-size:13px;color:var(--ink);line-height:1.3}
+.cities .sky{height:50px;border-radius:11px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center}
+.cities .sky img{height:40px;display:block}
+.cities input{font-size:18px}
+.step{display:flex;gap:2px;border-radius:11px;overflow:hidden}
+.step button{flex:1;height:38px;display:grid;place-items:center;background:var(--surface);color:#fff}
+.confirm.skies>div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.confirm.skies button{height:auto;padding:8px 2px;display:grid;justify-items:center;align-content:start;gap:4px;font-size:12px;line-height:1.35;border:1px solid transparent}
+.confirm.skies img{width:52px;display:block}
+.confirm.skies [aria-pressed=true]{border-color:var(--focus);background:#ffffff26}
+
 /* making */
 .making{padding-inline:22px}
 .making h1{font-size:20px;font-weight:700;text-align:center;margin-bottom:16px}
@@ -234,7 +265,7 @@ svg{flex:none;display:block}
 .kb .edit{padding-top:calc(6px + var(--st));padding-bottom:8px}
 .kb .edit .top{height:36px;margin-bottom:6px}
 .kb .edit .back{height:36px}
-.kb .edit>.btn,.kb .edit .tip,.kb .edit .switch,.kb .edit .chips,.kb .edit .pill.anim,.kb .edit .tabs,.kb .photorow,.kb .knob{display:none}
+.kb .edit>.btn,.kb .edit .tip,.kb .edit .switch,.kb .edit .chips,.kb .edit .pill.anim,.kb .edit .tabs,.kb .edit .day,.kb .edit .note,.kb .edit .step,.kb .photorow,.kb .knob{display:none}
 .kb .second.on{outline:0}
 .kb .panel{height:auto}
 @media(max-height:700px){.photorow{margin-top:6px}.post .tip{display:none}}

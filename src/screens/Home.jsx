@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon, usePicker, useUi } from '../ui.jsx';
 import { templates, thumb } from '../lib/post.js';
 import { programs } from '../lib/programs.js';
+import { daily, thumb as dailyThumb } from '../lib/daily.js';
 import { canMakeVideo, installed, isIOS } from '../lib/platform.js';
 import * as engine from '../lib/engine.js';
 
@@ -30,7 +31,7 @@ export default function Home() {
         </aside>
       )}
       <h1>اختر القالب</h1>
-      <p className="soft">فيديو، أو فيديو برنامج، أو مجموعة صور، أو منشور صورة</p>
+      <p className="soft">فيديو، أو صور، أو مواقيت الصلاة والطقس</p>
       <button type="button" className="vcard" onClick={() => video()}>
         <img src={`${BASE}img/template_preview.jpg`} alt="" />
         <span><b>فيديو</b><small>العنوان المتحرك والشعار والخاتمة</small></span>
@@ -40,6 +41,15 @@ export default function Home() {
         <i style={{ '--r': 1 }} /><i className="wide" style={{ '--r': 3 / 2 }} />
         <span><b>مجموعة صور</b><small>القالب فوق كل الصور دفعة واحدة</small></span>
       </button>
+      <h2>النشرة اليومية</h2>
+      <div className="grid daily">
+        {Object.values(daily).map(d => (
+          <button type="button" key={d.id} className="pcard" onClick={() => nav.push({ name: 'daily', kind: d.id })}>
+            <img src={dailyThumb(d)} alt="" />
+            <span>{d.name}</span>
+          </button>
+        ))}
+      </div>
       <h2>فيديو البرامج</h2>
       <div className="grid three">
         {programs.map(p => (

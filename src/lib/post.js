@@ -63,14 +63,14 @@ export async function loadPhoto(file, most = 3000) {
 }
 
 // ---------- text: bold words, then the rest in light, justified with kashida ----------
-const TATWEEL = 'ـ';
+export const TATWEEL = 'ـ';
 const JOINS_NEXT = 'بتثجحخسشصضطظعغفقكلمنهيئىـ';
 const JOINS_PREV = 'ابتثجحخدذرزسشصضطظعغفقكلمنهويئىةأإآؤـ';
 const ALEFS = 'اأإآ';
 const HARAKAT = '\u064b\u064c\u064d\u064e\u064f\u0650\u0651\u0652\u0670';
 
 /** Positions inside a word where a kashida can go, best (last join) first. */
-function kashidaPoints(w) {
+export function kashidaPoints(w) {
   const pts = [];
   for (let i = 0; i < w.length - 1; i++) {
     const a = w[i], b = w[i + 1];

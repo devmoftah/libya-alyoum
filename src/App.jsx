@@ -8,6 +8,7 @@ import PostDone from './screens/PostDone.jsx';
 import Batch from './screens/Batch.jsx';
 import BatchPhoto from './screens/BatchPhoto.jsx';
 import BatchDone from './screens/BatchDone.jsx';
+import Daily from './screens/Daily.jsx';
 
 // Screens form a stack that follows the browser history, so the iPhone's back swipe works.
 export default function App() {
@@ -35,10 +36,10 @@ export default function App() {
   const nav = useMemo(() => ({ push, replace, back, home, hold }), [push, replace, back, home, hold]);
 
   const [toast, setToast] = useState(null);
-  const say = useCallback(text => setToast({ text, id: Math.random() }), []);
+  const say = useCallback(text => setToast(text ? { text, id: Math.random() } : null), []);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3800); return () => clearTimeout(t); }, [toast]);
 
-  const Screen = { home: Home, video: VideoEditor, videoDone: VideoDone, post: PostEditor, postDone: PostDone, batch: Batch, batchPhoto: BatchPhoto, batchDone: BatchDone };
+  const Screen = { home: Home, video: VideoEditor, videoDone: VideoDone, post: PostEditor, postDone: PostDone, batch: Batch, batchPhoto: BatchPhoto, batchDone: BatchDone, daily: Daily };
   return (
     <Ui.Provider value={{ nav, say }}>
       {stack.map((s, i) => {
