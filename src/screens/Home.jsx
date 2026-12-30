@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon, usePicker, useUi } from '../ui.jsx';
 import { templates, thumb } from '../lib/post.js';
-import { programs } from '../lib/programs.js';
+import { programs, thumbnail } from '../lib/programs.js';
 import { daily, thumb as dailyThumb } from '../lib/daily.js';
 import { canMakeVideo, installed, isIOS } from '../lib/platform.js';
 import * as engine from '../lib/engine.js';
@@ -54,7 +54,7 @@ export default function Home() {
       <div className="grid three">
         {programs.map(p => (
           <button type="button" key={p.id} className="pcard" onClick={() => video(p)}>
-            <img src={`${BASE}programs/thumbs/${p.id}.jpg`} alt="" />
+            <img src={BASE + thumbnail(p)} alt="" />
             <span>{p.name}</span>
           </button>
         ))}

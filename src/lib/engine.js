@@ -4,7 +4,7 @@ import * as MB from 'mediabunny';
 import { BlobTarget } from './blobTarget.js';
 import { decodeWithoutWebCodecs, ensureAac } from './audioFallback.js';
 import { isIOS } from './platform.js';
-import { drawStrap, layoutStrap, reel } from './programs.js';
+import { drawStrap, layoutStrap, picture, reel } from './programs.js';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -62,7 +62,7 @@ async function loadAssets(){
 }
 
 const frames = {};                     // the programs' pictures, by id
-export const frameUrl = p => `${BASE}programs/${p.id}.webp`;
+export const frameUrl = p => BASE + picture(p);
 const loadFrame = async p => { if (p.id) frames[p.id] ||= await img(frameUrl(p)); };
 
 // ---------- drawing ----------
@@ -221,7 +221,7 @@ export function reset(){ loadId++; stopAnim(); clearExtra(); clip?.input.dispose
 export function tooLong(which, text){
   text = String(text || '').trim();
   if (!text || !assets.sprite) return false;
-  if (tpl.id) return layoutStrap(pctx, text, FONTS.strap.family).over;
+  if (tpl.id) return layoutStrap(pctx, tpl, text, FONTS.strap.family).over;
   const {F, w} = fitText(pctx, LT[which], text);
   return w + .7 * F > 1010;
 }
